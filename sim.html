@@ -192,7 +192,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
   function drawQty(msg) {
     S.view = 'qty';
     var I = S.info, html = '<div class="card"><div class="step">第 3 步</div><h2>要幾張網卡？</h2>' +
-      (S.people.length > 1 ? '<p style="margin:-6px 0 10px;color:var(--soft)">同房的人可以一起登記，不用就選「不用」。</p>' : '');
+      (S.people.length > 1 ? '<p style="margin:-6px 0 10px;color:var(--soft)">同房的人可以一起登記，<br>不用就選「不用」。</p>' : '');
     html += S.people.map(function (p, i) {
       var lock = p.paid || !I.open, v = val(p), qs = [];
       for (var q = 0; q <= I.max; q++) qs.push('<button type="button" data-a="q" data-n="' + esc(p.name) + '" data-q="' + q + '" aria-pressed="' + (v === q) + '"' + (lock ? ' disabled' : '') + '>' + (q ? q + ' 張' : '不用') + '</button>');
@@ -227,7 +227,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     S.info = I;
     document.getElementById('trip').textContent = I.name;
     document.getElementById('tags').innerHTML = '<span>' + esc(I.plan) + '</span><span>一張 ' + I.price + ' 元</span><span>' + esc(I.pickup) + '</span>';
-    document.getElementById('payNote').textContent = '出發前付清：付現或轉帳給' + I.payTo + (I.open ? '（登記到 ' + (+I.regUntil.slice(5, 7)) + '/' + (+I.regUntil.slice(8)) + '）' : '');
+    document.getElementById('payNote').innerHTML = '<span class="nw">出發前付清：付現或轉帳給' + esc(I.payTo) + '</span>' + (I.open ? '<br><span class="nw">登記到 ' + (+I.regUntil.slice(5, 7)) + '/' + (+I.regUntil.slice(8)) + ' 截止</span>' : '');
   }
   function loadRoster(then) {
     call('sim.roster').then(function (r) { applyInfo(r.info); S.buses = r.buses; (then || drawBuses)(); },
