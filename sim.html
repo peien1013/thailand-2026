@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf6ef">
+<title>泰國網卡登記｜2026 泰精彩之旅</title>
+<meta name="description" content="2026 泰精彩之旅：泰國網卡登記（7 天 15G，一張 200 元）">
+<meta property="og:title" content="📶 泰國網卡登記｜2026 泰精彩之旅">
+<meta property="og:description" content="點第幾車 → 點自己名字 → 選張數就好。7 天 15G，一張 200 元，網卡在機場發。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<!--
+  📶 泰國網卡登記網頁（2026-12-01 14:38 使用者：「直接幫我做一個登記網卡的地方並給我連結」「APP 還沒普及，用 LINE 傳連結最快」）
+  ・網址：https://peien1013.github.io/thailand-2026/sim.html（放在泰國團查詢網頁的同一個 GitHub 儲存庫）
+  ・資料：皇家團隊 APP 的後端（sim.roster／sim.get／sim.set，A0_TripSim.gs）。名單讀泰國團查詢系統的「總表」，跟 APP「旅遊」裡的網卡登記是同一份。
+  ・後台：APP 的「📶 泰國網卡」（美美旅行社 → 泰國 → 網卡）。
+  ・網址加 ?demo=1 是示範資料（測試用，不會送出）。
+-->
+<style>
+:root{
+  color-scheme: light;
+  --bg:#fbf6ef; --card:#ffffff; --ink:#3a3530; --soft:#6e655e; --mute:#a39a92; --line:rgba(58,53,48,.12);
+  --gold:#c9a94e; --gold-deep:#977a25; --gold-ghost:rgba(201,169,78,.16);
+  --blue:#1f6fb5; --blue-soft:#e7f1fb; --ok:#0f6b4a; --ok-soft:#e3f4ea; --due:#8a5a00; --due-soft:#fff3d6; --bad:#a8425c;
+  --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{margin:0;overscroll-behavior:none}
+body{min-height:100dvh;background:radial-gradient(120% 60% at 50% 0%,#fff8e8 0%,var(--bg) 60%);color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-weight:500;line-height:1.6;word-break:keep-all;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:720px;margin:0 auto}
+button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.nw{white-space:nowrap}
+
+.hero{text-align:center;padding:10px 4px 6px}
+.hero .trip{display:inline-block;padding:4px 14px;border-radius:999px;background:var(--gold-ghost);color:var(--gold-deep);font-weight:700;font-size:15px;letter-spacing:.08em}
+.hero h1{margin:10px 0 4px;font-size:clamp(30px,8vw,42px);font-weight:900;letter-spacing:.02em;line-height:1.2}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 6px}
+.tags span{padding:6px 14px;border-radius:999px;background:#fff;border:1.5px solid #ead9ae;font-size:17px;font-weight:700;white-space:nowrap}
+.pay-note{margin:6px auto 0;max-width:30em;font-size:16px;color:var(--soft)}
+
+.card{margin-top:16px;padding:20px 18px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 36px rgba(60,50,45,.08)}
+.step{font-size:15px;font-weight:700;color:var(--gold-deep);letter-spacing:.12em}
+.card h2{margin:2px 0 14px;font-size:clamp(24px,6.4vw,30px);font-weight:900;letter-spacing:.02em;line-height:1.3}
+.banner{margin-top:14px;padding:12px 14px;border-radius:16px;background:#fdecef;color:var(--bad);font-weight:700;text-align:center}
+.banner.info{background:var(--blue-soft);color:#174d80}
+
+.buses{display:grid;gap:12px}
+.bus{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:72px;padding:12px 20px;border-radius:18px;border:2px solid #ead9ae;
+  background:linear-gradient(180deg,#fffdf7,#fff7e6);text-align:left;transition:transform 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
+.bus b{font-size:26px;font-weight:900}.bus span{font-size:16px;color:var(--soft);white-space:nowrap}
+.bus:active{transform:scale(.97)}
+.again{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:64px;margin-bottom:14px;padding:10px 18px;border-radius:18px;border:2px solid var(--blue);background:var(--blue-soft);color:#174d80;text-align:left;transition:transform 160ms var(--ease-out)}
+.again b{font-size:20px}.again span{font-size:15px}.again:active{transform:scale(.97)}
+
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (min-width:560px){.names{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.nm{min-height:66px;padding:6px 4px;border-radius:14px;border:1.5px solid #dccfb4;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform 160ms var(--ease-out)}
+.nm b{font-size:clamp(17px,5vw,21px);font-weight:700;white-space:nowrap;letter-spacing:.02em}
+.nm small{font-size:13px;color:var(--mute);white-space:nowrap;min-height:1.2em}
+.nm.reg{background:var(--ok-soft);border-color:#8fc9a6}.nm.reg small{color:var(--ok);font-weight:700}
+.nm:active{transform:scale(.96)}
+
+.person{padding:14px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border-top:0;padding-top:4px}
+.p-nm{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.p-nm b{font-size:23px;font-weight:900;white-space:nowrap}.p-nm small{font-size:15px;color:var(--mute);white-space:nowrap}
+.qty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qty button{min-height:58px;border-radius:14px;border:2px solid #d8c8a3;background:#fff;font-size:20px;font-weight:700;white-space:nowrap;transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease,color 140ms ease}
+.qty button:active{transform:scale(.96)}
+.qty button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.qty button[disabled]{opacity:.45;cursor:default}
+.p-st{margin-top:8px;font-size:16px;font-weight:700;color:var(--due)}.p-st.ok{color:var(--ok)}
+
+.total{margin-top:14px;padding:12px 16px;border-radius:16px;background:var(--due-soft);color:var(--due);font-size:19px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.total.ok{background:var(--ok-soft);color:var(--ok)}
+.go{display:block;width:100%;min-height:62px;margin-top:14px;border:0;border-radius:18px;background:linear-gradient(180deg,#2a7fc6,#1b5f9c);color:#fff;font-size:22px;font-weight:900;letter-spacing:.06em;
+  box-shadow:0 10px 24px rgba(31,111,181,.28);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.go:active{transform:scale(.97)}.go[disabled]{opacity:.55}
+.back{display:block;width:100%;min-height:56px;margin-top:10px;border-radius:16px;border:2px solid var(--line);background:#fff;color:var(--soft);font-size:18px;font-weight:700;transition:transform 160ms var(--ease-out)}
+.back:active{transform:scale(.97)}
+.msg{min-height:1.4em;margin-top:10px;text-align:center;font-weight:700;color:var(--bad)}
+
+.done{text-align:center}
+.done .big{font-size:64px;line-height:1;animation:pop .5s var(--ease-out) both}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.done h2{margin:10px 0 6px}
+.sum{margin:12px 0 0;padding:0;list-style:none;text-align:left}
+.sum li{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:19px}
+.sum li b{white-space:nowrap}.sum li span{white-space:nowrap;font-weight:700}
+.remind{margin-top:14px;padding:14px;border-radius:16px;background:var(--gold-ghost);text-align:left;font-size:17px}
+.remind div{padding:2px 0}
+
+.load{padding:30px 0;text-align:center;color:var(--mute)}
+.foot{margin-top:22px;text-align:center;font-size:14px;color:var(--mute)}
+.view{animation:viewIn .32s var(--ease-out) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view,.done .big{animation:none}.bus,.nm,.qty button,.go,.back,.again{transition:none}}
+@media (hover:hover) and (pointer:fine){.bus:hover,.nm:hover{box-shadow:0 6px 16px rgba(60,50,45,.1)}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="trip" id="trip">2026 泰精彩之旅</span>
+    <h1>📶 泰國網卡登記</h1>
+    <div class="tags" id="tags"><span>7 天・15G</span><span>一張 200 元</span><span>網卡在機場發</span></div>
+    <p class="pay-note" id="payNote">出發前付清：付現或轉帳給佩恩</p>
+  </header>
+  <div id="app"><div class="card load">讀取名單中…</div></div>
+  <p class="foot">有問題請直接找佩恩・皇家團隊</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbzHoJ7zxBYWzp8q9OyLZwo_Fd72zUtr-r0M_Bgu8MKOWaZvFaLOdDF1xbkdaTa3FmJqvw/exec';
+  var DEMO = /[?&]demo=1/.test(location.search);
+  var ERR = {
+    SIM_NOT_FOUND: '名單上找不到這個名字，請跟佩恩說。', SIM_PAID: '已經付款了，要改張數請找佩恩。', SIM_CLOSED: '網卡登記已經截止了，要改請找佩恩。',
+    BAD_QTY: '張數不對，請重新選。', SIM_UNAVAILABLE: '名單暫時讀不到，等一下再試。', TOO_MANY: '按太多次了，請等 10 分鐘再試。',
+    FORBIDDEN: '只能幫自己和同房的人登記。', BUSY: '很多人同時在登記，請再按一次。', NETWORK: '網路不太穩，請再按一次。'
+  };
+  var S = { info: null, buses: [], bus: 0, name: '', people: [], pick: {}, busy: false, view: 'bus' };
+  var $app = document.getElementById('app');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return (+n || 0).toLocaleString('en-US'); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function errText(e) { return ERR[e && e.message] || ERR.NETWORK; }
+
+  /* ---------- 後端（皇家團隊 APP 的後端；沒有登入的公開動作） ---------- */
+  function call(action, payload) {
+    if (DEMO) return demo(action, payload || {});
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload || {} }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(t); if (!j.ok) throw new Error(j.error || 'SERVER'); return j.result; },
+            function (e) { clearTimeout(t); throw new Error(e && ERR[e.message] ? e.message : 'NETWORK'); });
+  }
+  /* 示範資料（?demo=1） */
+  var D = null;
+  function demo(action, p) {
+    if (!D) {
+      var nm = ['王人美','劉如珺','王昱程','吳佩容','劉妍廷','劉月珠','呂蕙華','詹英秀','陳淑芳','劉俊毅','許怡節','邱進榮','郭芝儀','張明月','潘慧雅','張瑀恬','張家銘','翁仕傑','湯雅帆','林孝恩','黃怡潔','吳孟容'];
+      D = { roster: nm.map(function (n, i) { return { name: n, bus: i < 10 ? 1 : i < 18 ? 2 : 3, mate: nm[i % 2 ? i - 1 : i + 1] }; }), sims: { '劉如珺': { qty: 1, paid: true, way: 'cash', amount: 200 }, '王昱程': { qty: 2 } } };
+    }
+    var info = { name: '2026 泰精彩之旅', plan: '7 天・15G', price: 200, max: 3, regUntil: '2026-12-18', payTo: '佩恩', pickup: '網卡在機場發', open: !/closed/.test(location.search) };
+    function view(x) { var r = D.sims[x.name] || {}; return { name: x.name, bus: x.bus, qty: r.qty || 0, paid: !!r.paid, way: r.way || '', amount: r.amount || 0, picked: false }; }
+    function group(name) { var me = D.roster.filter(function (x) { return x.name === name; })[0]; if (!me) return null; var g = [me]; D.roster.forEach(function (x) { if (x !== me && (x.name === me.mate || x.mate === me.name)) g.push(x); }); return g; }
+    return new Promise(function (ok, no) {
+      setTimeout(function () {
+        if (action === 'sim.roster') { var b = {}; D.roster.forEach(function (x) { (b[x.bus] = b[x.bus] || []).push({ name: x.name, reg: !!(D.sims[x.name] && D.sims[x.name].qty) }); });
+          return ok({ info: info, buses: Object.keys(b).map(function (k) { return { bus: +k, people: b[k] }; }) }); }
+        var g = group(p.name); if (!g) return no(new Error('SIM_NOT_FOUND'));
+        if (action === 'sim.set') {
+          if (!info.open) return no(new Error('SIM_CLOSED'));
+          for (var i = 0; i < p.picks.length; i++) { var r = D.sims[p.picks[i].name]; if (r && r.paid && r.qty !== p.picks[i].qty) return no(new Error('SIM_PAID')); }
+          p.picks.forEach(function (x) { var r = D.sims[x.name] || (D.sims[x.name] = {}); r.qty = x.qty; });
+        }
+        ok({ info: info, people: g.map(view) });
+      }, 350);
+    });
+  }
+
+  /* ---------- 畫面 ---------- */
+  function setView(html, focusSel) {
+    $app.innerHTML = '<div class="view">' + html + '</div>';
+    window.scrollTo({ top: Math.max(0, document.querySelector('.hero').offsetHeight - 10), behavior: 'smooth' });
+    if (focusSel) { var f = $app.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+  }
+  function closedBanner() { return S.info && !S.info.open ? '<div class="banner">網卡登記已經截止了。<br>要改張數請直接找' + esc(S.info.payTo) + '。</div>' : ''; }
+  function drawBuses() {
+    S.view = 'bus';
+    var last = store('sim_name');
+    var known = last && S.buses.some(function (b) { return b.people.some(function (p) { return p.name === last; }); });
+    var html = '<div class="card">' + (known ? '<button class="again" data-a="again" data-n="' + esc(last) + '"><b>' + esc(last) + '</b><span>上次登記的名字・直接看 ›</span></button>' : '') +
+      '<div class="step">第 1 步</div><h2>你坐第幾車？</h2><div class="buses">' +
+      S.buses.map(function (b) { var n = b.people.filter(function (p) { return p.reg; }).length;
+        return '<button class="bus" data-a="bus" data-b="' + b.bus + '"><b>' + (b.bus ? '第' + b.bus + '車' : '其他') + '</b><span>' + b.people.length + ' 人・已登記 ' + n + ' 人 ›</span></button>'; }).join('') +
+      '</div>' + closedBanner() + '<div class="banner info">不知道第幾車？<br>看泰國團查詢網頁，或問佩恩。</div></div>';
+    setView(html);
+  }
+  function drawNames() {
+    S.view = 'names';
+    var b = S.buses.filter(function (x) { return x.bus === S.bus; })[0] || { people: [] };
+    setView('<div class="card"><div class="step">第 2 步・第' + S.bus + '車</div><h2>點你的名字</h2><div class="names">' +
+      b.people.map(function (p) { return '<button class="nm' + (p.reg ? ' reg' : '') + '" data-a="name" data-n="' + esc(p.name) + '"><b>' + esc(p.name) + '</b><small>' + (p.reg ? '已登記' : '') + '</small></button>'; }).join('') +
+      '</div><button class="back" data-a="toBus">‹ 上一步（換一車）</button></div>');
+  }
+  function val(p) { return S.pick[p.name] !== undefined ? S.pick[p.name] : p.qty; }
+  function drawQty(msg) {
+    S.view = 'qty';
+    var I = S.info, html = '<div class="card"><div class="step">第 3 步</div><h2>要幾張網卡？</h2>' +
+      (S.people.length > 1 ? '<p style="margin:-6px 0 10px;color:var(--soft)">同房的人可以一起登記，不用就選「不用」。</p>' : '');
+    html += S.people.map(function (p, i) {
+      var lock = p.paid || !I.open, v = val(p), qs = [];
+      for (var q = 0; q <= I.max; q++) qs.push('<button type="button" data-a="q" data-n="' + esc(p.name) + '" data-q="' + q + '" aria-pressed="' + (v === q) + '"' + (lock ? ' disabled' : '') + '>' + (q ? q + ' 張' : '不用') + '</button>');
+      var st = p.paid ? '<div class="p-st ok">✅ 已付 ' + money(p.amount) + ' 元（' + (p.way === 'transfer' ? '轉帳' : '付現') + '）' + (p.picked ? '・已拿網卡' : '') + '<br><span style="font-weight:500">要改張數請找' + esc(I.payTo) + '</span></div>'
+        : (v > 0 ? '<div class="p-st">' + v + ' 張・' + money(v * I.price) + ' 元</div>' : '');
+      return '<div class="person"><div class="p-nm"><b>' + esc(p.name) + '</b><small>第' + p.bus + '車' + (i ? '・同房' : '') + '</small></div><div class="qty" role="group" aria-label="' + esc(p.name) + '要幾張">' + qs.join('') + '</div>' + st + '</div>';
+    }).join('');
+    var cards = 0, due = 0;
+    S.people.forEach(function (p) { cards += val(p); if (!p.paid) due += val(p) * I.price; });
+    html += cards ? '<div class="total' + (due ? '' : ' ok') + '">共 ' + cards + ' 張' + (due ? '・要付 ' + money(due) + ' 元' : '・都付清了') + '</div>' : '';
+    html += closedBanner();
+    if (I.open && S.people.some(function (p) { return !p.paid; })) html += '<button class="go" data-a="send"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '送出中…' : '送出登記') + '</button>';
+    html += '<div class="msg" id="msg">' + esc(msg || '') + '</div><button class="back" data-a="toNames">‹ 上一步（不是我）</button></div>';
+    var keep = window.scrollY;
+    $app.innerHTML = '<div' + (S._qtyShown ? '' : ' class="view"') + '>' + html + '</div>';
+    if (S._qtyShown) window.scrollTo(0, keep); else window.scrollTo({ top: Math.max(0, document.querySelector('.hero').offsetHeight - 10), behavior: 'smooth' });
+    S._qtyShown = true;
+  }
+  function drawDone() {
+    S.view = 'done';
+    var I = S.info, cards = 0, due = 0;
+    var list = S.people.map(function (p) { cards += p.qty; if (!p.paid) due += p.qty * I.price;
+      return '<li><b>' + esc(p.name) + '</b><span>' + (p.qty ? p.qty + ' 張' + (p.paid ? '・已付' : '') : '不用') + '</span></li>'; }).join('');
+    setView('<div class="card done"><div class="big">✅</div><h2>登記好了！</h2><ul class="sum">' + list + '</ul>' +
+      (cards ? '<div class="total' + (due ? '' : ' ok') + '">共 ' + cards + ' 張' + (due ? '・要付 ' + money(due) + ' 元' : '・都付清了') + '</div>' : '') +
+      '<div class="remind"><div>💰 <b>出發前付清</b>：付現或轉帳給' + esc(I.payTo) + '</div><div>✈️ ' + esc(I.pickup) + '</div><div>📶 ' + esc(I.plan) + '・一張 ' + I.price + ' 元</div></div>' +
+      '<button class="back" data-a="toQty">改張數</button><button class="back" data-a="toBus">幫別人登記</button></div>');
+  }
+
+  /* ---------- 讀資料 ---------- */
+  function applyInfo(I) {
+    S.info = I;
+    document.getElementById('trip').textContent = I.name;
+    document.getElementById('tags').innerHTML = '<span>' + esc(I.plan) + '</span><span>一張 ' + I.price + ' 元</span><span>' + esc(I.pickup) + '</span>';
+    document.getElementById('payNote').textContent = '出發前付清：付現或轉帳給' + I.payTo + (I.open ? '（登記到 ' + (+I.regUntil.slice(5, 7)) + '/' + (+I.regUntil.slice(8)) + '）' : '');
+  }
+  function loadRoster(then) {
+    call('sim.roster').then(function (r) { applyInfo(r.info); S.buses = r.buses; (then || drawBuses)(); },
+      function (e) { $app.innerHTML = '<div class="card"><div class="banner">' + esc(errText(e)) + '</div><button class="go" data-a="reload">再試一次</button></div>'; });
+  }
+  function openName(name) {
+    S.name = name; S.pick = {}; S._qtyShown = false;
+    $app.innerHTML = '<div class="card load">讀取中…</div>';
+    call('sim.get', { name: name }).then(function (r) { applyInfo(r.info); S.people = r.people; store('sim_name', name); drawQty(); },
+      function (e) { if (e.message === 'SIM_NOT_FOUND') store('sim_name', null); $app.innerHTML = '<div class="card"><div class="banner">' + esc(errText(e)) + '</div><button class="back" data-a="toBus">‹ 回到第 1 步</button></div>'; });
+  }
+  function send() {
+    if (S.busy) return;
+    var picks = S.people.filter(function (p) { return !p.paid; }).map(function (p) { return { name: p.name, qty: val(p) }; });
+    S.busy = true; drawQty('');
+    call('sim.set', { name: S.name, picks: picks }).then(function (r) {
+      S.busy = false; S.people = r.people; S.pick = {};
+      S.buses.forEach(function (b) { b.people.forEach(function (x) { var y = r.people.filter(function (z) { return z.name === x.name; })[0]; if (y) x.reg = y.qty > 0; }); });
+      drawDone();
+    }, function (e) { S.busy = false; drawQty(errText(e)); });
+  }
+
+  $app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'bus') { S.bus = +b.getAttribute('data-b'); drawNames(); }
+    else if (a === 'name' || a === 'again') openName(b.getAttribute('data-n'));
+    else if (a === 'q') { S.pick[b.getAttribute('data-n')] = +b.getAttribute('data-q'); drawQty(); }
+    else if (a === 'send') send();
+    else if (a === 'toBus') { S._qtyShown = false; S.buses.length ? drawBuses() : loadRoster(); }
+    else if (a === 'toNames') { S._qtyShown = false; var me = S.buses.filter(function (x) { return x.people.some(function (p) { return p.name === S.name; }); })[0]; if (me) { S.bus = me.bus; drawNames(); } else drawBuses(); }
+    else if (a === 'toQty') { S._qtyShown = false; S.pick = {}; drawQty(); }
+    else if (a === 'reload') { $app.innerHTML = '<div class="card load">讀取名單中…</div>'; loadRoster(); }
+  });
+  loadRoster();
+})();
+</script>
+</body>
+</html>
