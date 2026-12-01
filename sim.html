@@ -16,6 +16,7 @@
   ・資料：皇家團隊 APP 的後端（sim.roster／sim.get／sim.set，A0_TripSim.gs）。名單讀泰國團查詢系統的「總表」，跟 APP「旅遊」裡的網卡登記是同一份。
   ・後台：APP 的「📶 泰國網卡」（美美旅行社 → 泰國 → 網卡）。
   ・15:25 使用者：「也可以讓對方輸入姓名+張數，張數用拉的 1~5 張，不知道哪一車的話不用再串到查詢第幾車」→ 第 1 步下面「✍️ 直接打名字登記」（sim.quick；名單上沒有的名字也收，後台放「名單外」）。
+  ・15:49 使用者：「登記到 12/9（三）幫我特別註明，時間到截止就關閉登記，我要照表來收錢」→ 15:51「12/9（三）中午 12 點好了」→ 最上面橘色「⏰ 12/9（三）中午 12 點截止」；過了就變灰色「登記已經截止了」，按鈕全部鎖住（後端也擋）。
   ・網址加 ?demo=1 是示範資料（測試用，不會送出）。
 -->
 <style>
@@ -42,6 +43,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
 .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 6px}
 .tags span{padding:6px 14px;border-radius:999px;background:#fff;border:1.5px solid #ead9ae;font-size:17px;font-weight:700;white-space:nowrap}
 .pay-note{margin:6px auto 0;max-width:30em;font-size:16px;color:var(--soft)}
+.deadline{margin:12px auto 0;max-width:30em;padding:12px 16px;border-radius:18px;background:linear-gradient(180deg,#fff1d6,#ffe7b8);border:2px solid #e9b44c;color:#7a4300;font-size:19px;line-height:1.45}
+.deadline b{white-space:nowrap}.deadline small{display:block;font-size:15px;font-weight:700;color:#8a5a00}
+.deadline.off{background:#eef0f3;border-color:#cbd0d8;color:#4b5563}.deadline.off small{color:#6b7280}
 
 .card{margin-top:16px;padding:20px 18px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 36px rgba(60,50,45,.08)}
 .step{font-size:15px;font-weight:700;color:var(--gold-deep);letter-spacing:.12em}
@@ -117,6 +121,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     <h1>📶 泰國網卡登記</h1>
     <div class="tags" id="tags"><span>7 天・15G</span><span>一張 200 元</span><span>網卡在機場發</span></div>
     <p class="pay-note" id="payNote">出發前付清：付現或轉帳給佩恩</p>
+    <div class="deadline" id="deadline">⏰ <b>12/9（三）中午 12 點截止</b><small>時間到就關閉登記</small></div>
   </header>
   <div id="app"><div class="card load">讀取名單中…</div></div>
   <p class="foot">有問題請直接找佩恩・皇家團隊</p>
@@ -154,7 +159,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
       var nm = ['王人美','劉如珺','王昱程','吳佩容','劉妍廷','劉月珠','呂蕙華','詹英秀','陳淑芳','劉俊毅','許怡節','邱進榮','郭芝儀','張明月','潘慧雅','張瑀恬','張家銘','翁仕傑','湯雅帆','林孝恩','黃怡潔','吳孟容'];
       D = { roster: nm.map(function (n, i) { return { name: n, bus: i < 10 ? 1 : i < 18 ? 2 : 3, mate: nm[i % 2 ? i - 1 : i + 1] }; }), sims: { '劉如珺': { qty: 1, paid: true, way: 'cash', amount: 200 }, '王昱程': { qty: 2 } } };
     }
-    var info = { name: '2026 泰精彩之旅', plan: '7 天・15G', price: 200, max: 5, regUntil: '2026-12-18', payTo: '佩恩', pickup: '網卡在機場發', open: !/closed/.test(location.search) };
+    var info = { name: '2026 泰精彩之旅', plan: '7 天・15G', price: 200, max: 5, regUntil: '2026-12-09', regTime: '12:00', dueText: '12/9（三）中午 12 點', payTo: '佩恩', pickup: '網卡在機場發', open: !/closed/.test(location.search) };
     function view(x) { var r = D.sims[x.name] || {}; return { name: x.name, bus: x.bus, qty: r.qty || 0, paid: !!r.paid, way: r.way || '', amount: r.amount || 0, picked: false }; }
     function group(name) { var me = D.roster.filter(function (x) { return x.name === name; })[0]; if (!me) return null; var g = [me]; D.roster.forEach(function (x) { if (x !== me && (x.name === me.mate || x.mate === me.name)) g.push(x); }); return g; }
     return new Promise(function (ok, no) {
@@ -186,7 +191,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     window.scrollTo({ top: Math.max(0, document.querySelector('.hero').offsetHeight - 10), behavior: 'smooth' });
     if (focusSel) { var f = $app.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
   }
-  function closedBanner() { return S.info && !S.info.open ? '<div class="banner">網卡登記已經截止了。<br>要改張數請直接找' + esc(S.info.payTo) + '。</div>' : ''; }
+  function closedBanner() { return S.info && !S.info.open ? '<div class="banner">網卡登記已經截止了。<br>要登記或改張數請直接找' + esc(S.info.payTo) + '。</div>' : ''; }
   function drawBuses() {
     S.view = 'bus';
     var last = store('sim_name');
@@ -268,7 +273,12 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     S.info = I;
     document.getElementById('trip').textContent = I.name;
     document.getElementById('tags').innerHTML = '<span>' + esc(I.plan) + '</span><span>一張 ' + I.price + ' 元</span><span>' + esc(I.pickup) + '</span>';
-    document.getElementById('payNote').innerHTML = '<span class="nw">出發前付清：付現或轉帳給' + esc(I.payTo) + '</span>' + (I.open ? '<br><span class="nw">登記到 ' + (+I.regUntil.slice(5, 7)) + '/' + (+I.regUntil.slice(8)) + ' 截止</span>' : '');
+    document.getElementById('payNote').innerHTML = '<span class="nw">出發前付清：付現或轉帳給' + esc(I.payTo) + '</span>';
+    var m = +I.regUntil.slice(5, 7), d = +I.regUntil.slice(8, 10), wd = '日一二三四五六'.charAt(new Date(+I.regUntil.slice(0, 4), m - 1, d).getDay());
+    var due = I.dueText || (m + '/' + d + '（' + wd + '）晚上 12 點'), dl = document.getElementById('deadline');   // 12/9（三）中午 12 點
+    dl.className = 'deadline' + (I.open ? '' : ' off');
+    dl.innerHTML = I.open ? '⏰ <b>' + esc(due) + '截止</b><small>時間到就關閉登記，之後要改請找' + esc(I.payTo) + '</small>'
+      : '<b>登記已經截止了</b><small>' + esc(due) + '截止・要改請直接找' + esc(I.payTo) + '</small>';
   }
   function loadRoster(then) {
     call('sim.roster').then(function (r) { applyInfo(r.info); S.buses = r.buses; (then || drawBuses)(); },
