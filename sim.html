@@ -15,6 +15,7 @@
   ・網址：https://peien1013.github.io/thailand-2026/sim.html（放在泰國團查詢網頁的同一個 GitHub 儲存庫）
   ・資料：皇家團隊 APP 的後端（sim.roster／sim.get／sim.set，A0_TripSim.gs）。名單讀泰國團查詢系統的「總表」，跟 APP「旅遊」裡的網卡登記是同一份。
   ・後台：APP 的「📶 泰國網卡」（美美旅行社 → 泰國 → 網卡）。
+  ・15:25 使用者：「也可以讓對方輸入姓名+張數，張數用拉的 1~5 張，不知道哪一車的話不用再串到查詢第幾車」→ 第 1 步下面「✍️ 直接打名字登記」（sim.quick；名單上沒有的名字也收，後台放「名單外」）。
   ・網址加 ?demo=1 是示範資料（測試用，不會送出）。
 -->
 <style>
@@ -67,7 +68,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
 .person{padding:14px 0;border-top:1px solid var(--line)}
 .person:first-of-type{border-top:0;padding-top:4px}
 .p-nm{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.p-nm b{font-size:23px;font-weight:900;white-space:nowrap}.p-nm small{font-size:15px;color:var(--mute);white-space:nowrap}
-.qty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .qty button{min-height:58px;border-radius:14px;border:2px solid #d8c8a3;background:#fff;font-size:20px;font-weight:700;white-space:nowrap;transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease,color 140ms ease}
 .qty button:active{transform:scale(.96)}
 .qty button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -81,6 +82,14 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
 .go:active{transform:scale(.97)}.go[disabled]{opacity:.55}
 .back{display:block;width:100%;min-height:56px;margin-top:10px;border-radius:16px;border:2px solid var(--line);background:#fff;color:var(--soft);font-size:18px;font-weight:700;transition:transform 160ms var(--ease-out)}
 .back:active{transform:scale(.97)}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--mute);font-weight:700}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.type-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:66px;padding:10px 16px;border-radius:18px;border:2px dashed #c9a94e;background:#fffaf0;color:var(--ink);font-size:20px;font-weight:900;transition:transform 160ms var(--ease-out)}
+.type-btn small{display:block;font-size:14px;font-weight:500;color:var(--soft)}.type-btn:active{transform:scale(.97)}
+.fld{display:block;margin-bottom:16px}.fld>span{display:block;margin-bottom:6px;font-size:19px;font-weight:900}
+.fld input,.fld select{width:100%;min-height:60px;padding:10px 16px;border-radius:16px;border:2px solid #d8c8a3;background:#fff;color:var(--ink);font:inherit;font-size:22px;font-weight:700}
+.fld select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#977a25 50%),linear-gradient(135deg,#977a25 50%,transparent 50%);background-position:calc(100% - 26px) 50%,calc(100% - 18px) 50%;background-size:8px 8px;background-repeat:no-repeat}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,111,181,.15)}
+.fld small{display:block;margin-top:6px;color:var(--mute);font-size:15px}
 .msg{min-height:1.4em;margin-top:10px;text-align:center;font-weight:700;color:var(--bad)}
 
 .done{text-align:center}
@@ -120,7 +129,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
   var ERR = {
     SIM_NOT_FOUND: '名單上找不到這個名字，請跟佩恩說。', SIM_PAID: '已經付款了，要改張數請找佩恩。', SIM_CLOSED: '網卡登記已經截止了，要改請找佩恩。',
     BAD_QTY: '張數不對，請重新選。', SIM_UNAVAILABLE: '名單暫時讀不到，等一下再試。', TOO_MANY: '按太多次了，請等 10 分鐘再試。',
-    FORBIDDEN: '只能幫自己和同房的人登記。', BUSY: '很多人同時在登記，請再按一次。', NETWORK: '網路不太穩，請再按一次。'
+    FORBIDDEN: '只能幫自己和同房的人登記。', BAD_NAME: '請寫完整的中文姓名（不用寫電話）。', BUSY: '很多人同時在登記，請再按一次。', NETWORK: '網路不太穩，請再按一次。'
   };
   var S = { info: null, buses: [], bus: 0, name: '', people: [], pick: {}, busy: false, view: 'bus' };
   var $app = document.getElementById('app');
@@ -145,13 +154,21 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
       var nm = ['王人美','劉如珺','王昱程','吳佩容','劉妍廷','劉月珠','呂蕙華','詹英秀','陳淑芳','劉俊毅','許怡節','邱進榮','郭芝儀','張明月','潘慧雅','張瑀恬','張家銘','翁仕傑','湯雅帆','林孝恩','黃怡潔','吳孟容'];
       D = { roster: nm.map(function (n, i) { return { name: n, bus: i < 10 ? 1 : i < 18 ? 2 : 3, mate: nm[i % 2 ? i - 1 : i + 1] }; }), sims: { '劉如珺': { qty: 1, paid: true, way: 'cash', amount: 200 }, '王昱程': { qty: 2 } } };
     }
-    var info = { name: '2026 泰精彩之旅', plan: '7 天・15G', price: 200, max: 3, regUntil: '2026-12-18', payTo: '佩恩', pickup: '網卡在機場發', open: !/closed/.test(location.search) };
+    var info = { name: '2026 泰精彩之旅', plan: '7 天・15G', price: 200, max: 5, regUntil: '2026-12-18', payTo: '佩恩', pickup: '網卡在機場發', open: !/closed/.test(location.search) };
     function view(x) { var r = D.sims[x.name] || {}; return { name: x.name, bus: x.bus, qty: r.qty || 0, paid: !!r.paid, way: r.way || '', amount: r.amount || 0, picked: false }; }
     function group(name) { var me = D.roster.filter(function (x) { return x.name === name; })[0]; if (!me) return null; var g = [me]; D.roster.forEach(function (x) { if (x !== me && (x.name === me.mate || x.mate === me.name)) g.push(x); }); return g; }
     return new Promise(function (ok, no) {
       setTimeout(function () {
         if (action === 'sim.roster') { var b = {}; D.roster.forEach(function (x) { (b[x.bus] = b[x.bus] || []).push({ name: x.name, reg: !!(D.sims[x.name] && D.sims[x.name].qty) }); });
           return ok({ info: info, buses: Object.keys(b).map(function (k) { return { bus: +k, people: b[k] }; }) }); }
+        if (action === 'sim.quick') {
+          if (!info.open) return no(new Error('SIM_CLOSED'));
+          var nm0 = String(p.name || '').replace(/\s+/g, ''); if (nm0.length < 2 || /\d/.test(nm0)) return no(new Error('BAD_NAME'));
+          var me0 = D.roster.filter(function (x) { return x.name === nm0; })[0], r0 = D.sims[nm0];
+          if (r0 && r0.paid && r0.qty !== +p.qty) return no(new Error('SIM_PAID'));
+          (D.sims[nm0] = r0 || {}).qty = +p.qty;
+          return ok({ info: info, matched: !!me0, people: [view(me0 || { name: nm0, bus: 0 })] });
+        }
         var g = group(p.name); if (!g) return no(new Error('SIM_NOT_FOUND'));
         if (action === 'sim.set') {
           if (!info.open) return no(new Error('SIM_CLOSED'));
@@ -178,7 +195,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
       '<div class="step">第 1 步</div><h2>你坐第幾車？</h2><div class="buses">' +
       S.buses.map(function (b) { var n = b.people.filter(function (p) { return p.reg; }).length;
         return '<button class="bus" data-a="bus" data-b="' + b.bus + '"><b>' + (b.bus ? '第' + b.bus + '車' : '其他') + '</b><span>' + b.people.length + ' 人・已登記 ' + n + ' 人 ›</span></button>'; }).join('') +
-      '</div>' + closedBanner() + '<div class="banner info">不知道第幾車？<br>看泰國團查詢網頁，或問佩恩。</div></div>';
+      '</div><div class="or">或是</div><button class="type-btn" data-a="toType"><span>✍️ 直接打名字登記<small>不知道第幾車也可以</small></span></button>' + closedBanner() + '</div>';
     setView(html);
   }
   function drawNames() {
@@ -211,6 +228,29 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     if (S._qtyShown) window.scrollTo(0, keep); else window.scrollTo({ top: Math.max(0, document.querySelector('.hero').offsetHeight - 10), behavior: 'smooth' });
     S._qtyShown = true;
   }
+  /* 不知道第幾車：直接打名字＋張數（2026-12-01 15:25 使用者：「也可以讓對方輸入姓名+張數，張數用拉的 1~5 張」） */
+  function drawType(msg, keep) {
+    S.view = 'type';
+    var I = S.info || { max: 5, price: 200, open: true }, opts = '';
+    for (var q = 1; q <= I.max; q++) opts += '<option value="' + q + '"' + ((keep ? keep.qty : 1) === q ? ' selected' : '') + '>' + q + ' 張（' + money(q * I.price) + ' 元）</option>';
+    setView('<div class="card"><div class="step">直接打名字</div><h2>你的名字＋要幾張</h2>' +
+      '<label class="fld"><span>姓名</span><input id="tName" autocomplete="name" enterkeyhint="next" maxlength="20" placeholder="例如：王小美" value="' + esc(keep ? keep.name : '') + '"><small>寫報名旅遊時的中文全名</small></label>' +
+      '<label class="fld"><span>要幾張網卡</span><select id="tQty">' + opts + '</select></label>' +
+      closedBanner() + (I.open ? '<button class="go" data-a="sendType"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '送出中…' : '送出登記') + '</button>' : '') +
+      '<div class="msg" id="msg">' + esc(msg || '') + '</div><button class="back" data-a="toBus">‹ 上一步（改用點名字）</button></div>', keep ? null : '#tName');
+  }
+  function sendType() {
+    if (S.busy) return;
+    var name = (document.getElementById('tName').value || '').trim(), qty = +document.getElementById('tQty').value;
+    if (name.replace(/\s+/g, '').length < 2) { drawType('請寫完整的名字。', { name: name, qty: qty }); return; }
+    S.busy = true; drawType('', { name: name, qty: qty });
+    call('sim.quick', { name: name, qty: qty }).then(function (r) {
+      S.busy = false; applyInfo(r.info); S.people = r.people; S.name = r.people[0].name; S.typed = { matched: r.matched };
+      if (r.matched) store('sim_name', S.name);
+      S.buses.forEach(function (b) { b.people.forEach(function (x) { if (x.name === S.name) x.reg = r.people[0].qty > 0; }); });
+      drawDone();
+    }, function (e) { S.busy = false; drawType(errText(e), { name: name, qty: qty }); });
+  }
   function drawDone() {
     S.view = 'done';
     var I = S.info, cards = 0, due = 0;
@@ -219,7 +259,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     setView('<div class="card done"><div class="big">✅</div><h2>登記好了！</h2><ul class="sum">' + list + '</ul>' +
       (cards ? '<div class="total' + (due ? '' : ' ok') + '">共 ' + cards + ' 張' + (due ? '・要付 ' + money(due) + ' 元' : '・都付清了') + '</div>' : '') +
       '<div class="remind"><div>💰 <b>出發前付清</b>：付現或轉帳給' + esc(I.payTo) + '</div><div>✈️ ' + esc(I.pickup) + '</div><div>📶 ' + esc(I.plan) + '・一張 ' + I.price + ' 元</div></div>' +
-      '<button class="back" data-a="toQty">改張數</button><button class="back" data-a="toBus">幫別人登記</button></div>');
+      (S.typed && !S.typed.matched ? '<div class="banner info">旅遊名單上沒有找到「' + esc(S.name) + '」，<br>佩恩會再跟你確認。</div>' : '') +
+      '<button class="back" data-a="' + (S.typed && !S.typed.matched ? 'toType' : 'toQty') + '">改張數</button><button class="back" data-a="toBus">幫別人登記</button></div>');
   }
 
   /* ---------- 讀資料 ---------- */
@@ -254,13 +295,18 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.getAttribute('data-a');
     if (a === 'bus') { S.bus = +b.getAttribute('data-b'); drawNames(); }
-    else if (a === 'name' || a === 'again') openName(b.getAttribute('data-n'));
+    else if (a === 'name' || a === 'again') { S.typed = null; openName(b.getAttribute('data-n')); }
     else if (a === 'q') { S.pick[b.getAttribute('data-n')] = +b.getAttribute('data-q'); drawQty(); }
     else if (a === 'send') send();
-    else if (a === 'toBus') { S._qtyShown = false; S.buses.length ? drawBuses() : loadRoster(); }
+    else if (a === 'toType') { S.typed = null; drawType(); }
+    else if (a === 'sendType') sendType();
+    else if (a === 'toBus') { S._qtyShown = false; S.typed = null; S.buses.length ? drawBuses() : loadRoster(); }
     else if (a === 'toNames') { S._qtyShown = false; var me = S.buses.filter(function (x) { return x.people.some(function (p) { return p.name === S.name; }); })[0]; if (me) { S.bus = me.bus; drawNames(); } else drawBuses(); }
     else if (a === 'toQty') { S._qtyShown = false; S.pick = {}; drawQty(); }
     else if (a === 'reload') { $app.innerHTML = '<div class="card load">讀取名單中…</div>'; loadRoster(); }
+  });
+  $app.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.id === 'tName') { e.preventDefault(); var q = document.getElementById('tQty'); if (q) q.focus(); }
   });
   loadRoster();
 })();
