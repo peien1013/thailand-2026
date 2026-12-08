@@ -121,7 +121,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
     <h1>📶 泰國網卡登記</h1>
     <div class="tags" id="tags"><span>7 天・15G</span><span>一張 200 元</span><span>網卡在機場發</span></div>
     <p class="pay-note" id="payNote">出發前付清：付現或轉帳給佩恩</p>
-    <div class="deadline" id="deadline">⏰ <b>12/9（三）中午 12 點截止</b><small>時間到就關閉登記</small></div>
+    <div class="deadline off" id="deadline"><b>登記已經截止了</b><small>要登記或改張數請直接找佩恩</small></div>
   </header>
   <div id="app"><div class="card load">讀取名單中…</div></div>
   <p class="foot">有問題請直接找佩恩・皇家團隊</p>
@@ -144,7 +144,10 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
   function errText(e) { return ERR[e && e.message] || ERR.NETWORK; }
 
   /* ---------- 後端（皇家團隊 APP 的後端；沒有登入的公開動作） ---------- */
+  // 2026-12-08 16:30 使用者：「幫我關閉登記 泰國網卡」→ 提早截止（後端也一起擋）；這頁不再送出任何登記
+  var HARD_CLOSED = true;
   function call(action, payload) {
+    if (HARD_CLOSED && (action === 'sim.set' || action === 'sim.quick')) return Promise.reject(new Error('SIM_CLOSED'));
     if (DEMO) return demo(action, payload || {});
     var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload || {} }), signal: ctl ? ctl.signal : undefined })
@@ -270,6 +273,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-we
 
   /* ---------- 讀資料 ---------- */
   function applyInfo(I) {
+    if (HARD_CLOSED) { I.open = false; I.dueText = '12/8（二）下午 4 點半'; }
     S.info = I;
     document.getElementById('trip').textContent = I.name;
     document.getElementById('tags').innerHTML = '<span>' + esc(I.plan) + '</span><span>一張 ' + I.price + ' 元</span><span>' + esc(I.pickup) + '</span>';
